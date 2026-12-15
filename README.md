@@ -1,3 +1,8 @@
+
+NAME- FARUKH KHAN
+ROLL NO. 2500320100493
+BRANCH-CSE
+
 # Project 16: Network Segmentation Verification (7-Phase Walkthrough & Performed Task Suite)
 
 ## Overview
