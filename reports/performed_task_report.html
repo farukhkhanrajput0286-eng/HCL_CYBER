@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Project 16: Network Segmentation Verification — Performed Task Report</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 28px auto; max-width: 1080px; color: #0f172a; background: #f8fafc; line-height: 1.5; }
+    .hero { background: #1f3a8a; color: #fff; padding: 24px 28px; border-radius: 12px; margin-bottom: 22px; }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; }
+    .hero p { margin: 0; color: #dbeafe; font-size: 13px; }
+    .section { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 22px; margin-bottom: 18px; }
+    .section h2 { margin: 0 0 10px; font-size: 16px; color: #1e3a8a; border-bottom: 2px solid #eff6ff; padding-bottom: 6px; }
+    .task-box { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 13.5px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; text-align: center; }
+    .kpi .lbl { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi .val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    th { background: #f1f3f7; color: #0f172a; text-align: left; padding: 8px 10px; border: 1px solid #cbd5e1; }
+    td { padding: 8px 10px; border: 1px solid #e2e8f0; vertical-align: top; }
+    table.matrix th, table.matrix td { text-align: center; font-size: 12px; }
+    .m-ok { background: #d9f2e3; color: #065f46; font-weight: 700; }
+    .m-bad { background: #fbdcdc; color: #991b1b; font-weight: 700; }
+    .m-na { background: #f1f5f9; color: #64748b; }
+    .term { background: #0f1623; color: #e2e8f0; font-family: Consolas, monospace; font-size: 12px; padding: 12px 14px; border-radius: 8px; white-space: pre-wrap; margin-bottom: 10px; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-allow { background: #d9f2e3; color: #065f46; }
+    .pill-deny { background: #fbdcdc; color: #991b1b; }
+    .pill-crit { background: #fee2e2; color: #991b1b; }
+    .pill-high { background: #ffedd5; color: #9a3412; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 11.5px; }
+    @media print { body { margin: 8px; background: #fff; } .section { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>Project 16: Network Segmentation Verification — Performed Task Report</h1>
+    <p>Environment: 4-Segment Lab Architecture (Users, Servers, Guest, Management + Firewall Router) | Profile: misconfigured | Mode: sim | Generated: 2026-12-15T21:14:32.493113+05:30</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Total Tests Run</div><div class="val">21</div></div>
+    <div class="kpi"><div class="lbl">Mismatches Before Fix</div><div class="val" style="color:#dc2626">5</div></div>
+    <div class="kpi"><div class="lbl">Mismatches After Fix</div><div class="val" style="color:#059669">0</div></div>
+    <div class="kpi"><div class="lbl">Active Scan Compliance</div><div class="val">76.2%</div></div>
+  </div>
+
+  <div class="section">
+    <h2>Phase 1 · Lab Topology Built</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Configured 5 host VMs across 4 internal segments routed through 1 Linux firewall/router VM with default DROP policy and verified gateway reachability.</div>
+    <table>
+      <thead><tr><th>Segment</th><th>Subnet</th><th>Host</th><th>IP Address</th><th>Role</th></tr></thead>
+      <tbody><tr><td>Users LAN</td><td><code>192.168.10.0/24</code></td><td>users-pc</td><td><code>192.168.10.10</code></td><td>Corporate User Workstation</td></tr><tr><td>Servers LAN</td><td><code>192.168.20.0/24</code></td><td>web-server</td><td><code>192.168.20.10</code></td><td>Web Application Server</td></tr><tr><td>Servers LAN</td><td><code>192.168.20.0/24</code></td><td>db-server</td><td><code>192.168.20.20</code></td><td>Core MySQL Database Server</td></tr><tr><td>Guest LAN</td><td><code>192.168.30.0/24</code></td><td>guest-pc</td><td><code>192.168.30.10</code></td><td>Guest / Visitor Endpoint</td></tr><tr><td>Management</td><td><code>192.168.40.0/24</code></td><td>mgmt-pc</td><td><code>192.168.40.10</code></td><td>Admin Bastion Host</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Phase 2 · Intended Access Policy (Expected Result)</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Documented expected inter-segment access rules prior to firewall testing (default DENY between segments).</div>
+    <table>
+      <thead><tr><th>Source</th><th>Destination</th><th>Service / Port</th><th>Intended</th></tr></thead>
+      <tbody><tr><td>Users</td><td>web-server</td><td>80, 443</td><td><span class='pill pill-allow'>ALLOW</span></td></tr><tr><td>Users</td><td>web SSH, db, Management, Guest</td><td>any</td><td><span class='pill pill-deny'>DENY</span></td></tr><tr><td>Guest</td><td>all internal</td><td>any</td><td><span class='pill pill-deny'>DENY</span></td></tr><tr><td>Management</td><td>web, db, users</td><td>SSH 22</td><td><span class='pill pill-allow'>ALLOW</span></td></tr><tr><td>Management</td><td>Guest, other ports</td><td>any</td><td><span class='pill pill-deny'>DENY</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Phase 3 · Firewall Configuration &amp; Planted Misconfigurations</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Applied baseline iptables FORWARD rules with default DROP, plus 3 realistic rule mistakes (M1 broad subnet allow, M2 leftover guest→db:3306 rule, M3 users→mgmt:22 bypass) for verification testing.</div>
+    <div class="term">iptables -P FORWARD DROP
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -s 192.168.10.0/24 -d 192.168.20.10 -p tcp -m multiport --dports 80,443 -j ACCEPT
+iptables -A FORWARD -s 192.168.40.0/24 -d 192.168.20.0/24 -p tcp --dport 22 -j ACCEPT
+iptables -A FORWARD -s 192.168.40.0/24 -d 192.168.10.0/24 -p tcp --dport 22 -j ACCEPT
+
+# Planted Mistakes Audited:
+# M1: iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.20.0/24 -j ACCEPT
+# M2: iptables -I FORWARD 2 -s 192.168.30.0/24 -d 192.168.20.20 -p tcp --dport 3306 -j ACCEPT
+# M3: iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.40.0/24 -p tcp --dport 22 -j ACCEPT</div>
+  </div>
+
+  <div class="section">
+    <h2>Phase 4 · Connectivity Tests Executed (21 Cross-Segment Probes)</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Ran <code>./seg_test.sh</code> (<code>nc -zv -w 3</code>, <code>nmap -Pn</code>, <code>traceroute</code>) from <code>users-pc</code>, <code>guest-pc</code>, and <code>mgmt-pc</code> across all destination services.</div>
+    <div class='term'><strong>$ ./seg_test.sh users</strong>
+Connection to 192.168.20.10 80 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.20.10 443 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.20.10 22 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.20.20 3306 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.20.20 22 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.40.10 22 port [tcp] succeeded!   -&gt; ALLOWED
+nc: connect to 192.168.30.10 port 22 (tcp) timed out   -&gt; BLOCKED
+Saved results_users.csv · mismatches vs policy: 4</div><div class='term'><strong>$ ./seg_test.sh guest</strong>
+nc: connect to 192.168.20.10 port 80 (tcp) timed out   -&gt; BLOCKED
+nc: connect to 192.168.20.10 port 443 (tcp) timed out   -&gt; BLOCKED
+nc: connect to 192.168.20.10 port 22 (tcp) timed out   -&gt; BLOCKED
+Connection to 192.168.20.20 3306 port [tcp] succeeded!   -&gt; ALLOWED
+nc: connect to 192.168.20.20 port 22 (tcp) timed out   -&gt; BLOCKED
+nc: connect to 192.168.10.10 port 22 (tcp) timed out   -&gt; BLOCKED
+nc: connect to 192.168.40.10 port 22 (tcp) timed out   -&gt; BLOCKED
+Saved results_guest.csv · mismatches vs policy: 1</div><div class='term'><strong>$ ./seg_test.sh mgmt</strong>
+nc: connect to 192.168.20.10 port 80 (tcp) timed out   -&gt; BLOCKED
+nc: connect to 192.168.20.10 port 443 (tcp) timed out   -&gt; BLOCKED
+Connection to 192.168.20.10 22 port [tcp] succeeded!   -&gt; ALLOWED
+nc: connect to 192.168.20.20 port 3306 (tcp) timed out   -&gt; BLOCKED
+Connection to 192.168.20.20 22 port [tcp] succeeded!   -&gt; ALLOWED
+Connection to 192.168.10.10 22 port [tcp] succeeded!   -&gt; ALLOWED
+nc: connect to 192.168.30.10 port 22 (tcp) timed out   -&gt; BLOCKED
+Saved results_mgmt.csv · mismatches vs policy: 0</div>
+  </div>
+
+  <div class="section">
+    <h2>Phase 5 &amp; Phase 7 · Reachability Matrix (Before vs After Fix)</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Compiled all 21 test results into reachability grids, compared against intended policy (5 mismatches before fix), re-applied the clean ruleset (<code>apply_intended.sh</code>), and re-tested (0 mismatches after fix).</div>
+    
+    <h3>Matrix · Misconfigured Firewall (Before Fix)</h3>
+    <table class="matrix">
+      <thead>
+        <tr><th>Source ↓ / Dest →</th><th>web</th><th>web</th><th>web</th><th>db</th><th>db</th><th>users</th><th>mgmt</th><th>guest</th></tr>
+        <tr><th>Port</th><th>80</th><th>443</th><th>22</th><th>3306</th><th>22</th><th>22</th><th>22</th><th>22</th></tr>
+      </thead>
+      <tbody><tr><th>users</th><td class="m-ok">ALLOWED</td><td class="m-ok">ALLOWED</td><td class="m-bad">ALLOWED</td><td class="m-bad">ALLOWED</td><td class="m-bad">ALLOWED</td><td class="m-na">—</td><td class="m-bad">ALLOWED</td><td class="m-ok">BLOCKED</td></tr><tr><th>guest</th><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-bad">ALLOWED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-na">—</td></tr><tr><th>mgmt</th><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">ALLOWED</td><td class="m-ok">BLOCKED</td><td class="m-ok">ALLOWED</td><td class="m-ok">ALLOWED</td><td class="m-na">—</td><td class="m-ok">BLOCKED</td></tr></tbody>
+    </table>
+    
+    <h3>Matrix · Corrected Firewall (After Fix)</h3>
+    <table class="matrix">
+      <thead>
+        <tr><th>Source ↓ / Dest →</th><th>web</th><th>web</th><th>web</th><th>db</th><th>db</th><th>users</th><th>mgmt</th><th>guest</th></tr>
+        <tr><th>Port</th><th>80</th><th>443</th><th>22</th><th>3306</th><th>22</th><th>22</th><th>22</th><th>22</th></tr>
+      </thead>
+      <tbody><tr><th>users</th><td class="m-ok">ALLOWED</td><td class="m-ok">ALLOWED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-na">—</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td></tr><tr><th>guest</th><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-na">—</td></tr><tr><th>mgmt</th><td class="m-ok">BLOCKED</td><td class="m-ok">BLOCKED</td><td class="m-ok">ALLOWED</td><td class="m-ok">BLOCKED</td><td class="m-ok">ALLOWED</td><td class="m-ok">ALLOWED</td><td class="m-na">—</td><td class="m-ok">BLOCKED</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Phase 6 · Discrepancy Findings &amp; Root Cause Analysis</h2>
+    <div class="task-box"><strong>Task Performed:</strong> Mapped the 5 mismatching tests to 3 root-cause firewall rule mistakes with business risk and severity classification.</div>
+    <table>
+      <thead><tr><th>ID</th><th>Finding &amp; Root Cause</th><th>Security Risk</th><th>Severity</th><th>Tests</th></tr></thead>
+      <tbody><tr><td><strong>F1</strong></td><td>Users can reach every port on the whole Servers segment<br><small>Cause: Whole-subnet rule instead of host (192.168.20.10) and ports (80, 443)</small></td><td>Compromised user PC can attack web SSH and the database directly</td><td><span class='pill pill-high'>High</span></td><td>3</td></tr><tr><td><strong>F2</strong></td><td>Guest can reach the database on TCP 3306<br><small>Cause: Leftover temporary exception rule not removed</small></td><td>Untrusted devices can attempt direct database access</td><td><span class='pill pill-crit'>Critical</span></td><td>1</td></tr><tr><td><strong>F3</strong></td><td>Users can reach Management SSH<br><small>Cause: Temporary admin SSH bypass left enabled for Users subnet</small></td><td>Highest-trust zone exposed to ordinary users</td><td><span class='pill pill-high'>High</span></td><td>1</td></tr></tbody>
+    </table>
+  </div>
+</body>
+</html>

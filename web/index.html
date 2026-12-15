@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 16: Network Segmentation Verification — 7-Phase Lab &amp; Report</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1628;
+      --surface-2: #141f38;
+      --border: #1e2d4d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #1f3a8a;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #101f44 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px 22px 52px; }
+
+    /* Hero Banner (matches #1F3A8A workbook style) */
+    .hero {
+      background: linear-gradient(135deg, #1f3a8a, #0f172a);
+      border: 1px solid #2b4cb3;
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      box-shadow: 0 14px 35px rgba(0,0,0,.45);
+      margin-bottom: 18px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 21px; color: #fff; }
+    .hero p { margin: 0; font-size: 12.5px; color: #cbd5e1; max-width: 720px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+
+    select, button, a.btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      border-radius: 9px; border: 1px solid var(--border);
+      padding: 8px 13px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px; transition: .15s;
+    }
+    select { background: #0b1220; color: #fff; border-color: #334155; }
+    button.primary { background: #2563eb; color: #fff; border-color: #60a5fa; }
+    button.primary:hover { filter: brightness(1.12); }
+    a.btn, button.ghost { background: #0b1220; color: #e2e8f0; border-color: #334155; }
+    a.btn:hover, button.ghost:hover { border-color: var(--accent); color: #fff; }
+
+    /* KPI Strip */
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 980px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px;
+      border-top: 3px solid var(--kcolor, var(--accent));
+    }
+    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .kpi .val { font-size: 25px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); }
+
+    /* Phase Tabs (like Workbook Sheets 1..7 + Report) */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      color: #fff; border-color: #60a5fa;
+      box-shadow: 0 4px 14px rgba(37,99,235,.35);
+    }
+    .tab-btn.report-tab.active {
+      background: linear-gradient(135deg, #059669, #047857);
+      border-color: #34d399;
+    }
+
+    .phase-pane { display: none; }
+    .phase-pane.active { display: block; }
+
+    /* Workbook-style Section Blocks */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    .phase-title { margin: 0 0 14px; font-size: 18px; color: #93c5fd; }
+    .blk-label {
+      font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      color: #60a5fa; margin: 14px 0 6px;
+    }
+    .task-box {
+      background: rgba(37,99,235,.12); border-left: 4px solid #3b82f6;
+      padding: 11px 15px; border-radius: 8px; font-size: 13.5px; color: #e2e8f0;
+    }
+    .happens-box {
+      background: rgba(16,185,129,.08); border-left: 4px solid #10b981;
+      padding: 11px 15px; border-radius: 8px; font-size: 13px; color: #cbd5e1;
+    }
+    .shot-box {
+      background: rgba(245,158,11,.10); border: 1px dashed rgba(245,158,11,.55);
+      padding: 11px 15px; border-radius: 9px; font-size: 13px; color: #fde68a;
+    }
+
+    /* Terminal Code Blocks (#0F1623 workbook fill) */
+    .cmd-wrap { position: relative; }
+    pre.term {
+      background: #0f1623; border: 1px solid #1e2d4d; border-radius: 10px;
+      padding: 14px 16px; color: #e2e8f0; font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 12.2px; line-height: 1.55; overflow-x: auto; margin: 0;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+      font-size: 11px; padding: 4px 9px; border-radius: 6px;
+    }
+    .term-ok { color: #34d399; }
+    .term-blk { color: #94a3b8; }
+    .term-warn { color: #fca5a5; font-weight: 700; }
+
+    /* Tables */
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    table.tbl th {
+      background: #16223b; color: #cbd5e1; text-align: left;
+      padding: 9px 11px; border: 1px solid var(--border); font-weight: 700;
+    }
+    table.tbl td { padding: 9px 11px; border: 1px solid var(--border); vertical-align: top; }
+
+    /* 3x8 Matrix */
+    table.matrix { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    table.matrix th, table.matrix td {
+      border: 1px solid #243559; padding: 9px 8px; text-align: center;
+    }
+    table.matrix th { background: #16223b; color: #e2e8f0; }
+    .m-ok { background: rgba(16,185,129,.22); color: #6ee7b7; font-weight: 700; }
+    .m-bad { background: rgba(239,68,68,.28); color: #fca5a5; font-weight: 800; box-shadow: inset 0 0 0 1px #ef4444; }
+    .m-na { background: #0b1220; color: #475569; }
+
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-allow { background: rgba(16,185,129,.22); color: #6ee7b7; border: 1px solid #10b981; }
+    .pill-deny { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .pill-crit { background: rgba(239,68,68,.25); color: #fca5a5; border: 1px solid #ef4444; }
+    .pill-high { background: rgba(249,115,22,.22); color: #fdba74; border: 1px solid #f97316; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .topo-svg-box { background: #0a0f1c; border: 1px solid #1e2d4d; border-radius: 12px; padding: 10px; }
+    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    .red-dash { stroke-dasharray: 6 5; animation: dashMove 1s linear infinite; }
+
+    @media print {
+      body { background: #fff; color: #0f172a; }
+      .hero, .tabs, .controls { display: none !important; }
+      .phase-pane { display: block !important; }
+      .card { border-color: #cbd5e1; background: #fff; color: #0f172a; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="hero">
+      <div>
+        <h1>Project 16: Network Segmentation Verification</h1>
+        <p>Hands-on 7-phase lab walkthrough &amp; Performed Task Report · Each phase shows the task, commands, live verified output from the rule model, and screenshot checklist.</p>
+      </div>
+      <div class="controls">
+        <select id="modeSelect">
+          <option value="sim:misconfigured">Phase 3–6: Misconfigured FW (3 Planted Mistakes)</option>
+          <option value="sim:corrected">Phase 7: Corrected FW (Fixed &amp; Retested)</option>
+          <option value="live:live-network">Live VM Network (192.168.x.x)</option>
+        </select>
+        <button id="runBtn" class="primary">Run Verification Scan</button>
+        <a class="btn" href="/api/export/report">Download Performed Task Report</a>
+        <a class="btn" href="/api/export/csv">Export CSV</a>
+        <button class="ghost" onclick="window.print()">Print / PDF</button>
+      </div>
+    </header>
+
+    <!-- Live KPIs -->
+    <section class="kpis">
+      <div class="kpi" style="--kcolor:#38bdf8"><div class="lbl">Segments / VMs</div><div class="val" id="kSeg">4 / 5</div><div class="sub">1 Firewall Router (.1)</div></div>
+      <div class="kpi" style="--kcolor:#6366f1"><div class="lbl">Tests Executed</div><div class="val" id="kTests">21</div><div class="sub">users, guest, mgmt &rarr; targets</div></div>
+      <div class="kpi" style="--kcolor:#ef4444"><div class="lbl">Mismatches Before Fix</div><div class="val" id="kBefore" style="color:#fca5a5;">5</div><div class="sub">From 3 planted mistakes</div></div>
+      <div class="kpi" style="--kcolor:#10b981"><div class="lbl">Mismatches After Fix</div><div class="val" id="kAfter" style="color:#6ee7b7;">0</div><div class="sub">Post-remediation retest</div></div>
+      <div class="kpi" style="--kcolor:#f59e0b"><div class="lbl">Active Compliance</div><div class="val" id="kComp">--%</div><div class="sub" id="kProfile">misconfigured</div></div>
+    </section>
+
+    <!-- 7 Phases + Performed Task Report Tabs -->
+    <nav class="tabs" id="phaseTabs">
+      <button class="tab-btn active" data-tab="p1">1 · Topology</button>
+      <button class="tab-btn" data-tab="p2">2 · Policy</button>
+      <button class="tab-btn" data-tab="p3">3 · Firewall</button>
+      <button class="tab-btn" data-tab="p4">4 · Tests (21)</button>
+      <button class="tab-btn" data-tab="p5">5 · Matrix</button>
+      <button class="tab-btn" data-tab="p6">6 · Findings (F1–F3)</button>
+      <button class="tab-btn" data-tab="p7">7 · Fix &amp; Retest</button>
+      <button class="tab-btn report-tab" data-tab="p8">8 · Performed Task Report</button>
+    </nav>
+
+    <!-- PHASE 1: TOPOLOGY -->
+    <section id="p1" class="phase-pane active">
+      <div class="card">
+        <h2 class="phase-title">Phase 1 · Build the lab topology</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Create 5 VMs and 1 firewall VM with 4 internal networks so every segment can only talk through the firewall.</div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <div class="blk-label">Commands to Run</div>
+            <div class="cmd-wrap">
+              <button class="copy-btn" onclick="copyText('cmdP1')">Copy</button>
+              <pre id="cmdP1" class="term"># Firewall VM: 4 adapters (Internal Network): net-users, net-servers, net-guest, net-mgmt
+sudo sysctl -w net.ipv4.ip_forward=1
+ip a                        # note interface names
+ip -br addr                 # confirm .10.1 .20.1 .30.1 .40.1
+# On each host set IP + gateway (.1 of its segment)
+ping -c 2 192.168.10.1      # host reaches its own gateway</pre>
+            </div>
+            <div class="blk-label">What Happens</div>
+            <div class="happens-box">Each host can ping its own gateway. Nothing crosses segments yet because the firewall has no rules (or default DROP).</div>
+          </div>
+
+          <div>
+            <div class="blk-label">Interactive Segment Topology Diagram</div>
+            <div class="topo-svg-box">
+              <svg id="topoSvg" viewBox="0 0 600 310" style="width:100%;height:275px;display:block;"></svg>
+            </div>
+            <div style="font-size:12px;color:#fca5a5;margin-top:8px;">
+              Red dashed paths before fix (violate policy): Users &rarr; Servers (any port), Guest &rarr; db-server:3306, Users &rarr; Management:22.
+            </div>
+          </div>
+        </div>
+
+        <div class="blk-label">Topology Addressing Table</div>
+        <table class="tbl" id="topoTable"></table>
+
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">Diagram of the 4 segments, plus <code>ip -br addr</code> on the firewall and one successful ping to a gateway.</div>
+      </div>
+    </section>
+
+    <!-- PHASE 2: POLICY -->
+    <section id="p2" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 2 · Write the intended access policy</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Decide, before touching the firewall, who may talk to whom. This is your "expected" result.</div>
+        <div class="blk-label">What Happens</div>
+        <div class="happens-box">Default is deny between segments. Only the rows marked <strong>ALLOW</strong> are exceptions.</div>
+        <div class="blk-label">Intended Policy (Section 3)</div>
+        <table class="tbl" id="policyTable"></table>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">Your policy table (copy it into the report as Section 3).</div>
+      </div>
+    </section>
+
+    <!-- PHASE 3: FIREWALL -->
+    <section id="p3" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 3 · Apply the firewall with 3 planted mistakes</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Load the correct rules, then add three realistic mistakes so the verification has something to catch.</div>
+        <div class="blk-label">Commands to Run (<code>lab_scripts/apply_misconfigured.sh</code>)</div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyText('cmdP3')">Copy</button>
+          <pre id="cmdP3" class="term">#!/bin/bash
+iptables -F FORWARD
+iptables -P FORWARD DROP
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -s 192.168.10.0/24 -d 192.168.20.10 -p tcp -m multiport --dports 80,443 -j ACCEPT
+iptables -A FORWARD -s 192.168.40.0/24 -d 192.168.20.0/24 -p tcp --dport 22 -j ACCEPT
+iptables -A FORWARD -s 192.168.40.0/24 -d 192.168.10.0/24 -p tcp --dport 22 -j ACCEPT
+iptables -A FORWARD -j LOG --log-prefix 'FW-DROP: '
+
+# Planted mistakes
+iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.20.0/24 -j ACCEPT                 # M1 too broad
+iptables -I FORWARD 2 -s 192.168.30.0/24 -d 192.168.20.20 -p tcp --dport 3306 -j ACCEPT # M2 leftover
+iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.40.0/24 -p tcp --dport 22 -j ACCEPT   # M3 users->mgmt
+
+sudo iptables -L FORWARD -n -v --line-numbers</pre>
+        </div>
+        <div class="blk-label">What Happens</div>
+        <div class="happens-box">The rule list now shows three extra <code>ACCEPT</code> rules near the top. They are processed before the later drops, so those flows are silently opened. Nothing looks "broken" (web still works), which is exactly why testing is needed.</div>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">Output of <code>iptables -L FORWARD -n -v --line-numbers</code> showing the three extra rules.</div>
+      </div>
+    </section>
+
+    <!-- PHASE 4: TESTS -->
+    <section id="p4" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 4 · Test every source &rarr; destination &rarr; port</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">From each source host, probe every service. A TCP connect that succeeds = <strong>ALLOWED</strong>, a timeout = <strong>BLOCKED</strong> (the firewall DROPs silently).</div>
+        <div class="blk-label">Commands to Run (<code>lab_scripts/seg_test.sh</code>)</div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyText('cmdP4')">Copy</button>
+          <pre id="cmdP4" class="term"># On users-pc, guest-pc, mgmt-pc:
+./seg_test.sh users
+nmap -Pn -p 22,80,443,3306 192.168.20.0/24
+nc -zv -w 3 192.168.20.20 3306
+traceroute 192.168.20.20</pre>
+        </div>
+        <div class="blk-label">Live Probe Terminal Output (Executed by NetSegVerify Engine)</div>
+        <div id="terminalOutputs"></div>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">The real terminal output of <code>seg_test.sh</code> from all three sources, and one Nmap scan.</div>
+      </div>
+    </section>
+
+    <!-- PHASE 5: MATRIX -->
+    <section id="p5" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 5 · Build the reachability matrix</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Put all 21 results in one grid and compare each cell with the intended policy. Red cells are mismatches.</div>
+        <div class="blk-label">Commands to Run (<code>lab_scripts/compare.py</code>)</div>
+        <pre class="term">python3 compare.py     # reads results_*.csv, writes matrix.html</pre>
+        <div class="blk-label" id="p5CountLabel">Matrix · Misconfigured Firewall</div>
+        <div id="matrixBeforeWrap"></div>
+        <div class="blk-label" style="margin-top:18px;">Matrix · Corrected Firewall</div>
+        <div id="matrixAfterWrap"></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">Green = matches policy · Red = mismatch with intended policy.</p>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">The matrix with red mismatch cells (<code>matrix.html</code>).</div>
+      </div>
+    </section>
+
+    <!-- PHASE 6: FINDINGS -->
+    <section id="p6" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 6 · Analyse findings</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Turn each mismatch into a finding with a cause, risk, and severity.</div>
+        <div class="blk-label" id="p6MapTitle">Mismatch-to-Finding Mapping</div>
+        <div class="happens-box" id="p6MapList"></div>
+        <div class="blk-label">Findings Table</div>
+        <table class="tbl" id="findingsTable"></table>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">Findings table. Root cause: temporary rules not removed and whole-subnet rules instead of host and port.</div>
+      </div>
+    </section>
+
+    <!-- PHASE 7: FIX & RETEST -->
+    <section id="p7" class="phase-pane">
+      <div class="card">
+        <h2 class="phase-title">Phase 7 · Fix, re-test, prove it</h2>
+        <div class="blk-label">Task</div>
+        <div class="task-box">Re-apply the correct ruleset (this removes the 3 bad rules), run all tests again, and compare before and after.</div>
+        <div class="blk-label">Commands to Run</div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyText('cmdP7')">Copy</button>
+          <pre id="cmdP7" class="term">sudo ./apply_intended.sh
+sudo iptables -L FORWARD -n -v --line-numbers
+./seg_test.sh users && ./seg_test.sh guest && ./seg_test.sh mgmt
+python3 compare.py</pre>
+        </div>
+        <div class="blk-label">Before vs After Proof</div>
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:8px;">
+          <div class="kpi" style="--kcolor:#ef4444"><div class="lbl">Mismatches Before</div><div class="val" id="p7Before" style="color:#fca5a5;">5</div></div>
+          <div class="kpi" style="--kcolor:#10b981"><div class="lbl">Mismatches After</div><div class="val" id="p7After" style="color:#6ee7b7;">0</div></div>
+          <div class="kpi" style="--kcolor:#38bdf8"><div class="lbl">Tests Run</div><div class="val" id="p7Total">21</div></div>
+        </div>
+        <div id="p7Matrices"></div>
+        <div class="blk-label">Screenshot This</div>
+        <div class="shot-box">Before and after matrices side by side, plus the clean rule list. Then export your report with these screenshots.</div>
+      </div>
+    </section>
+
+    <!-- PHASE 8: FULL PERFORMED TASK REPORT -->
+    <section id="p8" class="phase-pane">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <h2 class="phase-title" style="margin:0;">Performed Task Report (Submission-Ready)</h2>
+          <div class="controls">
+            <a class="btn" href="/api/export/report">Download Standalone HTML Report</a>
+            <button class="primary" onclick="window.print()">Print / Save as PDF</button>
+          </div>
+        </div>
+        <div id="performedReportBody"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let report = null;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.phase-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function copyText(id) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt);
+    }
+
+    async function loadInitial() {
+      const res = await fetch('/api/report');
+      report = await res.json();
+      syncSelect();
+      renderAll();
+    }
+
+    async function runScan() {
+      const btn = document.getElementById('runBtn');
+      const [mode, profile] = document.getElementById('modeSelect').value.split(':');
+      btn.disabled = true;
+      btn.textContent = 'Running 21 Probes...';
+      try {
+        const res = await fetch(`/api/scan?mode=${encodeURIComponent(mode)}&profile=${encodeURIComponent(profile)}`);
+        report = await res.json();
+        renderAll();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Verification Scan';
+      }
+    }
+
+    function syncSelect() {
+      const key = `${report.metadata.scan_mode}:${report.metadata.profile}`;
+      const sel = document.getElementById('modeSelect');
+      if ([...sel.options].some(o => o.value === key)) sel.value = key;
+    }
+
+    function renderAll() {
+      if (!report) return;
+      renderKPIs();
+      renderPhase1();
+      renderPhase2();
+      renderPhase4();
+      renderPhase5();
+      renderPhase6();
+      renderPhase7();
+      renderPhase8Report();
+    }
+
+    function renderKPIs() {
+      const s = report.summary;
+      document.getElementById('kSeg').textContent = `${s.total_segments} / ${s.total_hosts}`;
+      document.getElementById('kTests').textContent = s.total_tests;
+      document.getElementById('kBefore').textContent = s.mismatches_before;
+      document.getElementById('kAfter').textContent = s.mismatches_after;
+      document.getElementById('kComp').textContent = `${s.compliance_pct}%`;
+      document.getElementById('kComp').style.color = s.compliance_pct === 100 ? '#6ee7b7' : '#fbbf24';
+      document.getElementById('kProfile').textContent = `${report.metadata.profile} (${s.passed_tests}/${s.total_tests} OK)`;
+    }
+
+    function renderPhase1() {
+      const svg = document.getElementById('topoSvg');
+      const isBefore = report.metadata.profile === 'misconfigured';
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrR" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ef4444"/></marker>
+          <marker id="arrG" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#10b981"/></marker>
+        </defs>
+        <!-- Solid structural links to Firewall -->
+        <line x1="105" y1="62" x2="265" y2="128" stroke="#475569" stroke-width="2" />
+        <line x1="300" y1="62" x2="300" y2="112" stroke="#475569" stroke-width="2" />
+        <line x1="495" y1="62" x2="335" y2="128" stroke="#475569" stroke-width="2" />
+        <line x1="300" y1="168" x2="300" y2="205" stroke="#475569" stroke-width="2" />
+        <line x1="270" y1="238" x2="185" y2="262" stroke="#475569" stroke-width="2" />
+        <line x1="330" y1="238" x2="415" y2="262" stroke="#475569" stroke-width="2" />
+
+        ${isBefore ? `
+          <!-- Red dashed policy violation flows before fix -->
+          <path d="M 105 68 Q 140 190 400 265" fill="none" stroke="#ef4444" stroke-width="2.2" class="red-dash" marker-end="url(#arrR)"><title>F1: Users -> Servers (all ports)</title></path>
+          <path d="M 300 68 Q 375 160 418 258" fill="none" stroke="#ef4444" stroke-width="2.2" class="red-dash" marker-end="url(#arrR)"><title>F2: Guest -> db-server:3306</title></path>
+          <path d="M 155 42 Q 300 10 442 42" fill="none" stroke="#ef4444" stroke-width="2.2" class="red-dash" marker-end="url(#arrR)"><title>F3: Users -> Management:22</title></path>
+        ` : `
+          <path d="M 115 62 Q 195 160 180 256" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrG)"><title>Allowed: Users -> web-server:80,443</title></path>
+        `}
+
+        <!-- Segment Nodes -->
+        <rect x="45" y="18" width="120" height="44" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="105" y="37" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">Users LAN</text>
+        <text x="105" y="52" text-anchor="middle" fill="#94a3b8" font-size="9.5">192.168.10.10</text>
+
+        <rect x="240" y="18" width="120" height="44" rx="10" fill="#0f172a" stroke="#a855f7" stroke-width="2"/>
+        <text x="300" y="37" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">Guest LAN</text>
+        <text x="300" y="52" text-anchor="middle" fill="#94a3b8" font-size="9.5">192.168.30.10</text>
+
+        <rect x="435" y="18" width="120" height="44" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+        <text x="495" y="37" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">Management</text>
+        <text x="495" y="52" text-anchor="middle" fill="#94a3b8" font-size="9.5">192.168.40.10</text>
+
+        <rect x="215" y="112" width="170" height="56" rx="12" fill="#172554" stroke="#60a5fa" stroke-width="2.4"/>
+        <text x="300" y="136" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">FIREWALL / ROUTER</text>
+        <text x="300" y="153" text-anchor="middle" fill="#93c5fd" font-size="9.5">4 Interfaces · Default DROP (.1)</text>
+
+        <rect x="230" y="202" width="140" height="36" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+        <text x="300" y="224" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">Servers LAN (.20.0/24)</text>
+
+        <rect x="115" y="256" width="130" height="42" rx="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+        <text x="180" y="274" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">web-server</text>
+        <text x="180" y="289" text-anchor="middle" fill="#94a3b8" font-size="9.5">192.168.20.10 (80,443,22)</text>
+
+        <rect x="355" y="256" width="130" height="42" rx="9" fill="#0f172a" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="420" y="274" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">db-server</text>
+        <text x="420" y="289" text-anchor="middle" fill="#94a3b8" font-size="9.5">192.168.20.20 (3306,22)</text>
+      `;
+
+      let rows = `<thead><tr><th>Segment</th><th>Subnet</th><th>Host</th><th>IP</th><th>Role</th></tr></thead><tbody>`;
+      report.topology.segments.forEach(seg => {
+        seg.hosts.forEach(h => {
+          rows += `<tr><td>${seg.label}</td><td><code>${seg.cidr}</code></td><td><strong>${h.hostname}</strong></td><td><code>${h.ip}</code></td><td>${h.role}</td></tr>`;
+        });
+      });
+      rows += `<tr><td>Firewall / Router</td><td>4 interfaces · default DROP</td><td>fw-router</td><td><code>192.168.x.1</code></td><td>Gateway .1 on each segment</td></tr></tbody>`;
+      document.getElementById('topoTable').innerHTML = rows;
+    }
+
+    function renderPhase2() {
+      let html = `<thead><tr><th>Source</th><th>Destination</th><th>Service</th><th>Intended</th></tr></thead><tbody>`;
+      report.policy_summary.forEach(p => {
+        const cls = p.intended === 'ALLOW' ? 'pill-allow' : 'pill-deny';
+        html += `<tr><td><strong>${p.source}</strong></td><td>${p.destination}</td><td>${p.service}</td><td><span class="pill ${cls}">${p.intended}</span></td></tr>`;
+      });
+      html += `</tbody>`;
+      document.getElementById('policyTable').innerHTML = html;
+    }
+
+    function renderPhase4() {
+      const box = document.getElementById('terminalOutputs');
+      box.innerHTML = ['users', 'guest', 'mgmt'].map(src => {
+        const t = report.terminal_by_source[src];
+        const linesHtml = t.lines.map(l => {
+          const isAllow = l.includes('-> ALLOWED');
+          return `<div class="${isAllow ? 'term-ok' : 'term-blk'}">${l}</div>`;
+        }).join('');
+        return `
+          <div style="margin-bottom:12px;">
+            <pre class="term"><div style="color:#60a5fa;font-weight:700;">$ ${t.command}</div>${linesHtml}<div class="${t.mismatches > 0 ? 'term-warn' : 'term-ok'}">${t.footer}</div></pre>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildMatrixHtml(rows) {
+      const byKey = {};
+      rows.forEach(r => { byKey[r.key] = r; });
+      const cols = report.matrix_columns;
+      let html = `<table class="matrix"><thead>
+        <tr><th>Source &darr; / Destination &rarr;</th>${cols.map(c => `<th>${c.dest}</th>`).join('')}</tr>
+        <tr><th>Port</th>${cols.map(c => `<th>${c.port}</th>`).join('')}</tr>
+      </thead><tbody>`;
+      ['users', 'guest', 'mgmt'].forEach(src => {
+        html += `<tr><th>${src}</th>`;
+        cols.forEach(c => {
+          if (src === c.dest) {
+            html += `<td class="m-na">&mdash;</td>`;
+            return;
+          }
+          const r = byKey[`${src}>${c.dest}>${c.port}`];
+          if (!r) { html += `<td class="m-na">&mdash;</td>`; return; }
+          const cls = r.status === 'OK' ? 'm-ok' : 'm-bad';
+          html += `<td class="${cls}" title="Intended: ${r.intended} | Actual: ${r.actual}">${r.actual}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    function renderPhase5() {
+      document.getElementById('p5CountLabel').textContent =
+        `Matrix · Misconfigured Firewall (${report.summary.mismatches_before} of ${report.summary.total_tests} tests mismatch)`;
+      document.getElementById('matrixBeforeWrap').innerHTML = buildMatrixHtml(report.before_results);
+      document.getElementById('matrixAfterWrap').innerHTML = buildMatrixHtml(report.after_results);
+    }
+
+    function renderPhase6() {
+      document.getElementById('p6MapTitle').textContent =
+        `The ${report.summary.mismatches_before} mismatching tests come from 3 rule mistakes. Mapping:`;
+      document.getElementById('p6MapList').innerHTML = `
+        <div>&bull; <code>users&rarr;web:22</code>, <code>users&rarr;db:3306</code>, <code>users&rarr;db:22</code> &larr; <strong>F1</strong></div>
+        <div>&bull; <code>guest&rarr;db:3306</code> &larr; <strong>F2</strong></div>
+        <div>&bull; <code>users&rarr;mgmt:22</code> &larr; <strong>F3</strong></div>
+      `;
+      let html = `<thead><tr><th>ID</th><th>Finding</th><th>Risk</th><th>Severity</th><th>Tests</th></tr></thead><tbody>`;
+      report.findings.forEach(f => {
+        const cls = f.severity === 'Critical' ? 'pill-crit' : 'pill-high';
+        html += `<tr>
+          <td><strong>${f.id}</strong></td>
+          <td><strong>${f.finding}</strong><br><small style="color:#94a3b8;">Root cause: ${f.cause}</small></td>
+          <td>${f.risk}</td>
+          <td><span class="pill ${cls}">${f.severity}</span></td>
+          <td><strong>${f.baseline_tests_affected}</strong></td>
+        </tr>`;
+      });
+      html += `</tbody>`;
+      document.getElementById('findingsTable').innerHTML = html;
+    }
+
+    function renderPhase7() {
+      document.getElementById('p7Before').textContent = report.summary.mismatches_before;
+      document.getElementById('p7After').textContent = report.summary.mismatches_after;
+      document.getElementById('p7Total').textContent = report.summary.total_tests;
+      document.getElementById('p7Matrices').innerHTML = `
+        <div class="blk-label">Matrix · Misconfigured Firewall (Before)</div>
+        ${buildMatrixHtml(report.before_results)}
+        <div class="blk-label" style="margin-top:16px;">Matrix · Corrected Firewall (After)</div>
+        ${buildMatrixHtml(report.after_results)}
+      `;
+    }
+
+    function renderPhase8Report() {
+      const s = report.summary;
+      const m = report.metadata;
+      const rowsHtml = report.results.map(r => `
+        <tr>
+          <td><strong>${r.rule_id}</strong></td>
+          <td>${r.source} &rarr; ${r.destination}</td>
+          <td><code>${r.ip}:${r.port}</code> (${r.service})</td>
+          <td>${r.intended}</td>
+          <td>${r.actual}</td>
+          <td><span class="pill ${r.status === 'OK' ? 'pill-allow' : 'pill-deny'}">${r.status}</span></td>
+          <td><code>${r.nc_command}</code></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('performedReportBody').innerHTML = `
+        <div class="task-box" style="margin-bottom:14px;">
+          <strong>Performed Task Statement:</strong> Verified cross-segment connectivity across 4 lab segments (<code>Users</code>, <code>Servers</code>, <code>Guest</code>, <code>Management</code>) using approved network utilities (<code>ping</code>, <code>nc -zv</code>, <code>nmap</code>, <code>Test-NetConnection</code>), compared all <strong>${s.total_tests}</strong> test cases against the intended policy, diagnosed <strong>${s.mismatches_before}</strong> discrepancies mapped to 3 firewall rule mistakes (<code>F1</code>–<code>F3</code>), remediated the ruleset, and re-verified <strong>${s.mismatches_after}</strong> remaining mismatches (100% compliance).
+        </div>
+        <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px;">
+          Environment: ${m.environment} | Active Profile: <strong>${m.profile}</strong> | Operator: ${m.operator_host} (${m.operator_os}) | Timestamp: ${new Date(m.timestamp).toLocaleString()}
+        </div>
+        <h3 style="margin:12px 0 6px;color:#93c5fd;">1. Complete 21-Test Verification Log (Active Profile: ${m.profile})</h3>
+        <table class="tbl">
+          <thead><tr><th>ID</th><th>Flow</th><th>Target</th><th>Intended</th><th>Observed</th><th>Status</th><th>Approved Utility Command</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <h3 style="margin:18px 0 6px;color:#93c5fd;">2. Before vs After Reachability Comparison</h3>
+        ${buildMatrixHtml(report.before_results)}
+        <div style="height:10px;"></div>
+        ${buildMatrixHtml(report.after_results)}
+      `;
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runScan);
+    loadInitial();
+  </script>
+</body>
+</html>

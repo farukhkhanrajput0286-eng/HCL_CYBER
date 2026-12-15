@@ -1,0 +1,8 @@
+source,destination,ip,port,intended,actual,status,finding_id
+guest,web,192.168.20.10,80,BLOCKED,BLOCKED,OK,
+guest,web,192.168.20.10,443,BLOCKED,BLOCKED,OK,
+guest,web,192.168.20.10,22,BLOCKED,BLOCKED,OK,
+guest,db,192.168.20.20,3306,BLOCKED,ALLOWED,MISMATCH,F2
+guest,db,192.168.20.20,22,BLOCKED,BLOCKED,OK,
+guest,users,192.168.10.10,22,BLOCKED,BLOCKED,OK,
+guest,mgmt,192.168.40.10,22,BLOCKED,BLOCKED,OK,

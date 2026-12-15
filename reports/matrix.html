@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Reachability Matrix (compare.py)</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 28px; background: #f8fafc; color: #0f172a; }
+    h1 { font-size: 20px; color: #1f3a8a; }
+    table { border-collapse: collapse; width: 100%; max-width: 900px; background: #fff; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: center; font-size: 13px; }
+    th { background: #f1f3f7; }
+    .ok { background: #d9f2e3; color: #065f46; font-weight: 700; }
+    .mismatch { background: #fbdcdc; color: #991b1b; font-weight: 700; }
+    .na { background: #f1f5f9; color: #64748b; }
+  </style>
+</head>
+<body>
+  <h1>Project 16 — Reachability Matrix (5 of 21 tests mismatch)</h1>
+  <table>
+    <thead>
+      <tr><th>Source ↓ / Destination →</th><th>web</th><th>web</th><th>web</th><th>db</th><th>db</th><th>users</th><th>mgmt</th><th>guest</th></tr>
+      <tr><th>Port</th><th>80</th><th>443</th><th>22</th><th>3306</th><th>22</th><th>22</th><th>22</th><th>22</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>users</th><td class="ok">ALLOWED</td><td class="ok">ALLOWED</td><td class="mismatch">ALLOWED</td><td class="mismatch">ALLOWED</td><td class="mismatch">ALLOWED</td><td class="na">—</td><td class="mismatch">ALLOWED</td><td class="ok">BLOCKED</td></tr><tr><th>guest</th><td class="ok">BLOCKED</td><td class="ok">BLOCKED</td><td class="ok">BLOCKED</td><td class="mismatch">ALLOWED</td><td class="ok">BLOCKED</td><td class="ok">BLOCKED</td><td class="ok">BLOCKED</td><td class="na">—</td></tr><tr><th>mgmt</th><td class="ok">BLOCKED</td><td class="ok">BLOCKED</td><td class="ok">ALLOWED</td><td class="ok">BLOCKED</td><td class="ok">ALLOWED</td><td class="ok">ALLOWED</td><td class="na">—</td><td class="ok">BLOCKED</td></tr>
+    </tbody>
+  </table>
+  <p>Green = matches policy · Red = mismatch with intended policy.</p>
+</body>
+</html>

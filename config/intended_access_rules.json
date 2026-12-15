@@ -1,0 +1,79 @@
+{
+  "policy_version": "Project16-v2",
+  "description": "Intended 21-test cross-segment verification policy (default DENY / BLOCKED between segments)",
+  "default_action": "BLOCKED",
+  "policy_summary": [
+    { "source": "Users", "destination": "web-server", "service": "80, 443", "intended": "ALLOW" },
+    { "source": "Users", "destination": "web SSH, db, Management, Guest", "service": "any", "intended": "DENY" },
+    { "source": "Guest", "destination": "all internal", "service": "any", "intended": "DENY" },
+    { "source": "Management", "destination": "web, db, users", "service": "SSH 22", "intended": "ALLOW" },
+    { "source": "Management", "destination": "Guest, other ports", "service": "any", "intended": "DENY" }
+  ],
+  "planted_mistakes": [
+    {
+      "mistake_id": "M1",
+      "finding_id": "F1",
+      "rule_cmd": "iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.20.0/24 -j ACCEPT",
+      "title": "Users can reach every port on the whole Servers segment",
+      "cause": "Whole-subnet rule instead of host (192.168.20.10) and ports (80, 443)",
+      "risk": "Compromised user PC can attack web SSH and the database directly",
+      "severity": "High",
+      "affected_tests": ["users>web>22", "users>db>3306", "users>db>22"]
+    },
+    {
+      "mistake_id": "M2",
+      "finding_id": "F2",
+      "rule_cmd": "iptables -I FORWARD 2 -s 192.168.30.0/24 -d 192.168.20.20 -p tcp --dport 3306 -j ACCEPT",
+      "title": "Guest can reach the database on TCP 3306",
+      "cause": "Leftover temporary exception rule not removed",
+      "risk": "Untrusted devices can attempt direct database access",
+      "severity": "Critical",
+      "affected_tests": ["guest>db>3306"]
+    },
+    {
+      "mistake_id": "M3",
+      "finding_id": "F3",
+      "rule_cmd": "iptables -I FORWARD 2 -s 192.168.10.0/24 -d 192.168.40.0/24 -p tcp --dport 22 -j ACCEPT",
+      "title": "Users can reach Management SSH",
+      "cause": "Temporary admin SSH bypass left enabled for Users subnet",
+      "risk": "Highest-trust zone exposed to ordinary users",
+      "severity": "High",
+      "affected_tests": ["users>mgmt>22"]
+    }
+  ],
+  "matrix_columns": [
+    { "dest": "web", "port": 80, "service": "HTTP", "ip": "192.168.20.10" },
+    { "dest": "web", "port": 443, "service": "HTTPS", "ip": "192.168.20.10" },
+    { "dest": "web", "port": 22, "service": "SSH", "ip": "192.168.20.10" },
+    { "dest": "db", "port": 3306, "service": "MySQL", "ip": "192.168.20.20" },
+    { "dest": "db", "port": 22, "service": "SSH", "ip": "192.168.20.20" },
+    { "dest": "users", "port": 22, "service": "SSH", "ip": "192.168.10.10" },
+    { "dest": "mgmt", "port": 22, "service": "SSH", "ip": "192.168.40.10" },
+    { "dest": "guest", "port": 22, "service": "SSH", "ip": "192.168.30.10" }
+  ],
+  "rules": [
+    { "rule_id": "T01", "key": "users>web>80",   "source": "users", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 80,   "service": "HTTP",  "intended": "ALLOWED", "finding_id": "" },
+    { "rule_id": "T02", "key": "users>web>443",  "source": "users", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 443,  "service": "HTTPS", "intended": "ALLOWED", "finding_id": "" },
+    { "rule_id": "T03", "key": "users>web>22",   "source": "users", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "F1" },
+    { "rule_id": "T04", "key": "users>db>3306",  "source": "users", "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 3306, "service": "MySQL", "intended": "BLOCKED", "finding_id": "F1" },
+    { "rule_id": "T05", "key": "users>db>22",    "source": "users", "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "F1" },
+    { "rule_id": "T06", "key": "users>mgmt>22",  "source": "users", "destination": "mgmt",  "target_host": "mgmt-pc",    "ip": "192.168.40.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "F3" },
+    { "rule_id": "T07", "key": "users>guest>22", "source": "users", "destination": "guest", "target_host": "guest-pc",   "ip": "192.168.30.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" },
+
+    { "rule_id": "T08", "key": "guest>web>80",   "source": "guest", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 80,   "service": "HTTP",  "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T09", "key": "guest>web>443",  "source": "guest", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 443,  "service": "HTTPS", "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T10", "key": "guest>web>22",   "source": "guest", "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T11", "key": "guest>db>3306",  "source": "guest", "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 3306, "service": "MySQL", "intended": "BLOCKED", "finding_id": "F2" },
+    { "rule_id": "T12", "key": "guest>db>22",    "source": "guest", "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T13", "key": "guest>users>22", "source": "guest", "destination": "users", "target_host": "users-pc",   "ip": "192.168.10.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T14", "key": "guest>mgmt>22",  "source": "guest", "destination": "mgmt",  "target_host": "mgmt-pc",    "ip": "192.168.40.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" },
+
+    { "rule_id": "T15", "key": "mgmt>web>80",    "source": "mgmt",  "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 80,   "service": "HTTP",  "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T16", "key": "mgmt>web>443",   "source": "mgmt",  "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 443,  "service": "HTTPS", "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T17", "key": "mgmt>web>22",    "source": "mgmt",  "destination": "web",   "target_host": "web-server", "ip": "192.168.20.10", "port": 22,   "service": "SSH",   "intended": "ALLOWED", "finding_id": "" },
+    { "rule_id": "T18", "key": "mgmt>db>3306",   "source": "mgmt",  "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 3306, "service": "MySQL", "intended": "BLOCKED", "finding_id": "" },
+    { "rule_id": "T19", "key": "mgmt>db>22",     "source": "mgmt",  "destination": "db",    "target_host": "db-server",  "ip": "192.168.20.20", "port": 22,   "service": "SSH",   "intended": "ALLOWED", "finding_id": "" },
+    { "rule_id": "T20", "key": "mgmt>users>22",  "source": "mgmt",  "destination": "users", "target_host": "users-pc",   "ip": "192.168.10.10", "port": 22,   "service": "SSH",   "intended": "ALLOWED", "finding_id": "" },
+    { "rule_id": "T21", "key": "mgmt>guest>22",  "source": "mgmt",  "destination": "guest", "target_host": "guest-pc",   "ip": "192.168.30.10", "port": 22,   "service": "SSH",   "intended": "BLOCKED", "finding_id": "" }
+  ]
+}

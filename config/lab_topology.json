@@ -1,0 +1,110 @@
+{
+  "project": "Project 16: Network Segmentation Verification",
+  "environment": "4-Segment Lab Architecture (Users, Servers, Guest, Management + Firewall Router)",
+  "firewall": {
+    "hostname": "fw-router",
+    "adapters": ["net-users", "net-servers", "net-guest", "net-mgmt"],
+    "default_policy": "DROP",
+    "gateways": {
+      "users": "192.168.10.1",
+      "servers": "192.168.20.1",
+      "guest": "192.168.30.1",
+      "mgmt": "192.168.40.1"
+    }
+  },
+  "segments": [
+    {
+      "id": "users",
+      "label": "Users LAN",
+      "cidr": "192.168.10.0/24",
+      "gateway": "192.168.10.1",
+      "trust_level": "Standard Internal",
+      "color": "#38bdf8",
+      "hosts": [
+        {
+          "hostname": "users-pc",
+          "short": "users",
+          "ip": "192.168.10.10",
+          "demo_host": "127.0.0.1",
+          "role": "Corporate User Workstation",
+          "services": [
+            { "port": 22, "proto": "TCP", "name": "SSH", "demo_port": 19122 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "servers",
+      "label": "Servers LAN",
+      "cidr": "192.168.20.0/24",
+      "gateway": "192.168.20.1",
+      "trust_level": "Protected Server Tier",
+      "color": "#f59e0b",
+      "hosts": [
+        {
+          "hostname": "web-server",
+          "short": "web",
+          "ip": "192.168.20.10",
+          "demo_host": "127.0.0.1",
+          "role": "Web Application Server",
+          "services": [
+            { "port": 80, "proto": "TCP", "name": "HTTP", "demo_port": 19280 },
+            { "port": 443, "proto": "TCP", "name": "HTTPS", "demo_port": 19243 },
+            { "port": 22, "proto": "TCP", "name": "SSH", "demo_port": 19222 }
+          ]
+        },
+        {
+          "hostname": "db-server",
+          "short": "db",
+          "ip": "192.168.20.20",
+          "demo_host": "127.0.0.1",
+          "role": "Core MySQL Database Server",
+          "services": [
+            { "port": 3306, "proto": "TCP", "name": "MySQL", "demo_port": 19306 },
+            { "port": 22, "proto": "TCP", "name": "SSH", "demo_port": 19232 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guest",
+      "label": "Guest LAN",
+      "cidr": "192.168.30.0/24",
+      "gateway": "192.168.30.1",
+      "trust_level": "Untrusted External",
+      "color": "#a855f7",
+      "hosts": [
+        {
+          "hostname": "guest-pc",
+          "short": "guest",
+          "ip": "192.168.30.10",
+          "demo_host": "127.0.0.1",
+          "role": "Guest / Visitor Endpoint",
+          "services": [
+            { "port": 22, "proto": "TCP", "name": "SSH", "demo_port": 19322 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mgmt",
+      "label": "Management",
+      "cidr": "192.168.40.0/24",
+      "gateway": "192.168.40.1",
+      "trust_level": "Critical Infrastructure",
+      "color": "#10b981",
+      "hosts": [
+        {
+          "hostname": "mgmt-pc",
+          "short": "mgmt",
+          "ip": "192.168.40.10",
+          "demo_host": "127.0.0.1",
+          "role": "Admin Bastion Host",
+          "services": [
+            { "port": 22, "proto": "TCP", "name": "SSH", "demo_port": 19422 }
+          ]
+        }
+      ]
+    }
+  ]
+}

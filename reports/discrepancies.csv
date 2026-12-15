@@ -1,0 +1,6 @@
+rule_id,key,source,destination,ip,port,service,intended,actual,status,finding_id
+T03,users>web>22,users,web,192.168.20.10,22,SSH,BLOCKED,ALLOWED,MISMATCH,F1
+T04,users>db>3306,users,db,192.168.20.20,3306,MySQL,BLOCKED,ALLOWED,MISMATCH,F1
+T05,users>db>22,users,db,192.168.20.20,22,SSH,BLOCKED,ALLOWED,MISMATCH,F1
+T06,users>mgmt>22,users,mgmt,192.168.40.10,22,SSH,BLOCKED,ALLOWED,MISMATCH,F3
+T11,guest>db>3306,guest,db,192.168.20.20,3306,MySQL,BLOCKED,ALLOWED,MISMATCH,F2
